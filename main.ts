@@ -30,10 +30,20 @@ mkdirSync(outputDir, { recursive: true });
 const outPath = join(outputDir, "entry.txt");
 writeFileSync(outPath, ENTRY, "utf8");
 
-// Read back and verify byte-for-byte.
-const written = readFileSync(outPath, "utf8");
-if (written !== ENTRY) {
-  fail("read-back mismatch: entry.txt does not match the expected text");
+// Read back and verify byte-for-byte using Buffers, so no encoding
+// normalization or newline translation can hide a difference.
+const expectedBytes = Buffer.from(ENTRY, "utf8");
+const writtenBytes = readFileSync(outPath);
+if (writtenBytes.length !== expectedBytes.length) {
+  fail(
+    `read-back mismatch: entry.txt is ${writtenBytes.length} bytes, expected ${expectedBytes.length}`,
+  );
+}
+if (!writtenBytes.equals(expectedBytes)) {
+  fail("read-back mismatch: entry.txt bytes do not match the expected text");
+}
+if (writtenBytes.includes(0x0a) || writtenBytes.includes(0x0d)) {
+  fail("read-back mismatch: entry.txt must not contain a newline");
 }
 
 console.log(`wrote ${outPath} (${ENTRY.length} characters)`);
